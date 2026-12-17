@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1816">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Rust Raid-, Decay- und Craft-Rechner</title>
+<meta name="description" content="Rechner für das Spiel Rust: Raidkosten in Sulfur, Decay-Zeiten und Craftkosten für C4, Raketen, Satchels und mehr.">
+<style>
+:root{--bg:#1a1816;--panel:#252220;--line:#4a433c;--text:#ddd6ca;--dim:#9a9082;--acc:#cd412b;--acc2:#ee6a4e;--best:rgba(205,65,43,.18);--warn:#e8a05a;
+--head:"Roboto Condensed","Bahnschrift","Avenir Next Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+main{position:relative;max-width:760px;margin:0 auto;padding:0 14px 48px}
+.hz{height:10px;margin:0 -14px;background:repeating-linear-gradient(-45deg,var(--acc) 0 12px,#1a1816 12px 24px)}
+h1{font:700 1.9rem/1.1 var(--head);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 4px;color:var(--text)}
+h1 span{color:var(--acc)}
+h2{font:700 1rem/1.2 var(--head);text-transform:uppercase;letter-spacing:.1em;margin:24px 0 8px;color:var(--dim);display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:10px;height:10px;background:var(--acc)}
+p.sub{margin:0 0 16px;color:var(--dim);font-size:.92rem}
+nav{display:flex;border:1px solid var(--line);background:var(--panel);margin-bottom:16px}
+nav button{flex:1;padding:12px 6px;background:none;border:0;border-bottom:4px solid transparent;font:700 1rem var(--head);text-transform:uppercase;letter-spacing:.1em;color:var(--dim);cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--acc);background:rgba(205,65,43,.1)}
+.panel{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);padding:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+label{display:flex;flex-direction:column;font:600 .8rem var(--head);text-transform:uppercase;letter-spacing:.08em;color:var(--dim);gap:3px;flex:1;min-width:110px}
+select,input[type=number]{font:400 1rem system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:9px;border:1px solid var(--line);border-radius:0;background:#1a1816;color:var(--text);width:100%}
+button.go{font:700 1rem var(--head);text-transform:uppercase;letter-spacing:.1em;padding:11px 20px;background:var(--acc);color:#fff;border:0;border-radius:0;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}
+button.go:active{background:var(--acc2)}
+button.x{background:none;border:0;color:var(--dim);font-size:1.3rem;cursor:pointer;padding:2px 8px}
+button.x:hover{color:var(--acc2)}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font:700 .78rem var(--head);text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+tr.best td{background:var(--best);font-weight:700}
+tr.best td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.wrap{overflow-x:auto}
+.list{list-style:none;margin:10px 0 0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
+.big{font:700 2.2rem/1.1 var(--head);color:var(--acc2);letter-spacing:.02em}
+.big small{font-size:.95rem;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+.note{font-size:.84rem;color:var(--dim);margin:8px 0 0}
+.warn{color:var(--warn)}
+.chk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chk label{flex:none;flex-direction:row;align-items:center;color:var(--text);min-width:0;padding:7px 10px;border:1px solid var(--line);background:#1a1816;font:600 .9rem var(--head);letter-spacing:.05em}
+input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="hz"></div>
+<h1><span>Rust</span> Rechner</h1>
+<p class="sub">Raidkosten, Decay-Zeiten und Craftkosten. Vanilla-Werte, Stand Build 22.09.2026.</p>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="raid">Raid</button>
+  <button role="tab" aria-selected="false" data-tab="decay">Decay</button>
+  <button role="tab" aria-selected="false" data-tab="craft">Craft</button>
+</nav>
+
+<!-- RAID -->
+<section id="raid">
+  <div class="panel">
+    <div class="row">
+      <label>Ziel<select id="rTarget"></select></label>
+      <label style="max-width:90px;min-width:80px">Anzahl<input id="rQty" type="number" min="1" value="1"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Methode<select id="rMode"></select></label>
+    </div>
+    <div class="row" id="rCombo" style="margin-top:8px" hidden>
+      <label>Haupt-Werkzeug<select id="rMain"></select></label>
+      <label style="max-width:100px;min-width:90px">Menge je Ziel<input id="rMc" type="number" min="0" value="1"></label>
+      <label>Rest auffüllen mit<select id="rFill"></select></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="go" id="rAdd">Hinzufügen</button></div>
+    <label class="chk" style="margin-top:10px"><span><input type="checkbox" id="rDud"> Duds berücksichtigen (Satchel 20 %, Beancan 15 %)</span></label>
+    <ul class="list" id="rList"></ul>
+  </div>
+  <div id="rOut"></div>
+</section>
+
+<!-- DECAY -->
+<section id="decay" hidden>
+  <h2>Restzeit nach HP</h2>
+  <div class="panel">
+    <div class="row">
+      <label>Objekt<select id="dObj"></select></label>
+      <label style="max-width:110px;min-width:90px">Max. HP<input id="dMax" type="number" min="1"></label>
+      <label style="max-width:110px;min-width:90px">Aktuelle HP<input id="dHp" type="number" min="0"></label>
+    </div>
+    <div id="dRest" style="margin-top:10px"></div>
+  </div>
+  <h2>Gebäudeteile ohne Upkeep im Tool Cupboard</h2>
+  <div class="panel wrap"><table id="dTier"></table></div>
+  <h2>Was fällt in deiner Base zuerst?</h2>
+  <div class="panel">
+    <div class="chk" id="dChk"></div>
+    <div id="dOut" style="margin-top:10px"></div>
+  </div>
+  <h2>Türen und Deployables</h2>
+  <div class="panel wrap"><table id="dDoor"></table></div>
+  <p class="note">Gebäudeteile zerfallen nach dem Tier-Wert, sobald das Tool Cupboard keine passenden Ressourcen mehr hat. Türen und Deployables haben eigene Werte. Bisher ist nur das Garagentor bestätigt, die übrigen sind noch offen (–).</p>
+</section>
+
+<!-- CRAFT -->
+<section id="craft" hidden>
+  <div class="panel">
+    <label class="chk" style="margin-top:0;border:0;padding:0"><span style="display:flex;align-items:center;font:700 1rem var(--head);text-transform:uppercase;letter-spacing:.08em"><input type="checkbox" id="cMix">Mixing Table benutzen</span></label>
+    <p class="note">Ohne: 2 Sulfur + 3 Charcoal je Gunpowder (Workbench, 20 + 30 ergeben 10). Mit: 2 Sulfur + 2 Charcoal je Gunpowder (20 + 20 ergeben 10).</p>
+  </div>
+  <h2>Was kostet es?</h2>
+  <div class="panel">
+    <div class="row">
+      <label>Gegenstand<select id="cItem"></select></label>
+      <label style="max-width:90px;min-width:80px">Anzahl<input id="cQty" type="number" min="1" value="1"></label>
+    </div>
+    <div class="wrap" style="margin-top:10px"><table id="cBill"></table></div>
+  </div>
+  <h2>Was kann ich mit meinem Vorrat craften?</h2>
+  <div class="panel">
+    <p class="note" style="margin-top:0">Nur ausfüllen, was du hast. Leere Felder werden nicht begrenzt.</p>
+    <div class="grid" id="cStock" style="margin-top:8px"></div>
+    <div class="wrap" style="margin-top:12px"><table id="cMax"></table></div>
+  </div>
+  <p class="note">Explosives = 50 Gunpowder + 10 Sulfur + 10 Metal Fragments + 3 Low Grade Fuel. Explo 5.56: 10 Gunpowder + 5 Sulfur je Patrone. Incendiary Rocket und F1 fehlen, weil die Quellen sich dort widersprechen.</p>
+</section>
+
+<p class="note" style="margin-top:28px">Daten: Rust Dedicated Server Files (Build 22.09.2026) über GameServerKings, Facepunch Wiki, RustHelp. Modifizierte Server können abweichen. Facepunch ändert Werte mit Updates, prüfe sie nach dem ersten Donnerstag im Monat.</p>
+</main>
+
+<script>
+/* ===== DATEN (hier nach Updates anpassen) ===== */
+const DATA_VERSION = "22.09.2026";
+const TOOLS = [
+  {id:"c4",   name:"C4",         sulfur:2200},
+  {id:"rkt",  name:"Rakete",     sulfur:1400},
+  {id:"sat",  name:"Satchel",    sulfur:480, dud:0.20},
+  {id:"bean", name:"Beancan",    sulfur:120, dud:0.15},
+  {id:"exp",  name:"Explo 5.56", sulfur:25}
+];
+/* Anzahl je Werkzeug: [c4, rkt, sat, bean, exp] – Explo-Ammo mit AK, 100 m (Obergrenze) */
+const TARGETS = [
+  ["Holzwand",250,[1,2,3,18,49]],
+  ["Steinwand",500,[2,4,10,64,185]],
+  ["Metallwand",1000,[4,8,23,131,400]],
+  ["Armored Wand",2000,[8,15,46,262,799]],
+  ["Holztür",200,[1,1,2,7,19]],
+  ["Metalltür",250,[1,2,4,21,63]],
+  ["Garagentor",600,[2,3,9,49,150]],
+  ["Armored Tür",1000,[3,5,15,82,250]],
+  ["Leiter-Luke",250,[1,2,4,21,63]],
+  ["Armored Luke",1000,[3,5,15,82,250]],
+  ["Hohe Holzwand",500,[2,3,6,36,98]],
+  ["Hohe Steinwand",500,[2,4,10,64,185]],
+  ["Metallgitter (Fenster)",500,[2,4,12,66,200]],
+  ["Verstärktes Glas",350,[2,3,9,46,140]],
+  ["Tool Cupboard",100,[1,1,1,4,10]]
+].map(([name,hp,n])=>({name,hp,n}));
+
+const TIERS = [["Twig",1],["Holz",3],["Stein",5],["Metall",8],["Armored",12]];
+const DOORS = [ /* [Name, draußen h, drinnen h] – null = noch nicht verifiziert */
+  ["Garagentor",8,80],["Holztür",null,null],["Metalltür",null,null],["Armored Tür",null,null],
+  ["Embrasure",null,null],["Metallgitter",null,null],["Verstärktes Glas",null,null]
+];
+
+const RES = [
+  ["sulfur","Sulfur"],["charcoal","Charcoal"],["mf","Metal Fragments"],["lgf","Low Grade Fuel"],
+  ["cloth","Cloth"],["tt","Tech Trash"],["pipe","Metal Pipe"],["rope","Rope"],["stash","Small Stash"]
+];
+/* Rezepte: gp = Gunpowder im Rezept, r = übrige Rohstoffe. Sulfur und Charcoal aus Gunpowder kommen in cost() dazu. */
+const CRAFT = [
+  {name:"C4",           gp:1000, r:{sulfur:200,mf:200,lgf:60,cloth:5,tt:2}},
+  {name:"Rakete",       gp:650,  r:{sulfur:100,mf:100,lgf:30,pipe:2}},
+  {name:"HV-Rakete",    gp:100,  r:{mf:75,pipe:1}},
+  {name:"Satchel",      gp:240,  r:{mf:80,rope:1,stash:1}},
+  {name:"Beancan",      gp:60,   r:{mf:20}},
+  {name:"Explo 5.56 (1 Patrone)", gp:10, r:{sulfur:5}},
+  {name:"Explosives",   gp:50,   r:{sulfur:10,mf:10,lgf:3}}
+];
+
+/* ===== HILFEN ===== */
+const $ = s => document.querySelector(s);
+const f = n => Math.round(n).toLocaleString("de-DE");
+const rname = Object.fromEntries(RES);
+
+/* Tabs */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  ["raid","decay","craft"].forEach(id=>$("#"+id).hidden=id!==b.dataset.tab);
+});
+
+/* ===== RAID ===== */
+/* Schutzwerte (Explosion, Blunt, Stab) je Material, aus den Server-Dateien */
+const MAT = {
+  wood:{e:.10,b:.98,s:.90}, stone:{e:.50,b:.98,s:.95}, metal:{e:.50,b:.99,s:.98},
+  mdoor:{e:.20,b:.95,s:1},  wdoor:{e:-1,b:.95,s:.95}
+};
+/* [Material, Hard-Side-Schutz gegen Blunt/Stab (0.1 = ja)] */
+const MATOF = {
+  "Holzwand":["wood",1],"Steinwand":["stone",1],"Metallwand":["metal",1],"Armored Wand":["metal",1],
+  "Holztür":["wdoor",1],"Metalltür":["mdoor",1],"Garagentor":["mdoor",1],"Armored Tür":["mdoor",1],
+  "Leiter-Luke":["mdoor",1],"Armored Luke":["mdoor",1],"Hohe Holzwand":["wood",1],"Hohe Steinwand":["stone",1],
+  "Tool Cupboard":["wdoor",0]
+};
+/* Schaden pro Stück auf ein Ziel. Explo-Ammo und Ziele ohne Materialdaten: HP / Anzahl (Näherung) */
+function dmg(tg,k){
+  const m=MATOF[tg.name];
+  if(k===4||!m) return tg.hp/tg.n[k];
+  const p=MAT[m[0]], h=m[1]?0.1:1, E=1-p.e, B=1-p.b, S=1-p.s;
+  const d=[550*E, 275*E+75*B*h, 75*E+200*B+200*S, 15*E+(50*B+50*S)*h][k];
+  return Math.ceil(tg.hp/d-1e-9)===tg.n[k] ? d : tg.hp/tg.n[k]; /* Abweichung von der Tabelle: Näherung */
+}
+/* Werkzeuge je Ziel (ohne Menge) */
+function plan(e){
+  const tg=TARGETS[e.i], per=[0,0,0,0,0];
+  if(e.mode==="combo"){
+    const mk=e.main, mc=Math.min(e.mc,tg.n[mk]), rem=tg.hp-mc*dmg(tg,mk);
+    per[mk]+=mc;
+    if(rem>1e-9) per[e.fill]+=Math.ceil(rem/dmg(tg,e.fill)-1e-9);
+  } else if(e.mode[0]==="t"){
+    const k=+e.mode.slice(1); per[k]=tg.n[k];
+  } else {
+    let k=0; TOOLS.forEach((t,j)=>{ if(tg.n[j]*t.sulfur<tg.n[k]*TOOLS[k].sulfur) k=j; });
+    per[k]=tg.n[k];
+  }
+  return per;
+}
+const txt = per => per.map((n,k)=>n?`${f(n)} ${TOOLS[k].name}`:"").filter(Boolean).join(" + ");
+
+let list = [];
+const fill = (id,opts)=>$(id).innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+fill("#rTarget", TARGETS.map((t,i)=>[i,`${t.name} (${f(t.hp)} HP)`]));
+fill("#rMode", [["auto","Günstigster Weg"],...TOOLS.map((t,k)=>["t"+k,"Nur "+t.name]),["combo","Kombi: Haupt-Werkzeug + Auffüller"]]);
+fill("#rMain", TOOLS.slice(0,4).map((t,k)=>[k,t.name]));
+fill("#rFill", TOOLS.map((t,k)=>[k,t.name]));
+$("#rMain").value=1; $("#rFill").value=4;
+$("#rMode").onchange = ()=>$("#rCombo").hidden = $("#rMode").value!=="combo";
+$("#rAdd").onclick = ()=>{
+  list.push({i:+$("#rTarget").value, q:Math.max(1,Math.floor(+$("#rQty").value||1)), mode:$("#rMode").value,
+             main:+$("#rMain").value, mc:Math.max(0,Math.floor(+$("#rMc").value||0)), fill:+$("#rFill").value});
+  drawRaid();
+};
+$("#rDud").onchange = drawRaid;
+function drawRaid(){
+  const dud=$("#rDud").checked;
+  const pl=list.map(e=>({e,per:plan(e)}));
+  $("#rList").innerHTML = pl.map(({e,per},k)=>`<li><span>${e.q} × ${TARGETS[e.i].name}<br><small class="note">je Ziel: ${txt(per)}</small></span><button class="x" aria-label="Entfernen" onclick="list.splice(${k},1);drawRaid()">×</button></li>`).join("");
+  if(!list.length){ $("#rOut").innerHTML='<p class="note">Wähle ein Ziel und eine Methode, dann tippe auf Hinzufügen.</p>'; return; }
+  const sum = pl.reduce((a,{e,per})=>a.map((x,k)=>x+per[k]*e.q),[0,0,0,0,0]);
+  const total = sum.reduce((s,n,k)=>s+n*TOOLS[k].sulfur,0);
+  const rows = sum.map((n,k)=>({t:TOOLS[k],n})).filter(x=>x.n);
+  /* Vergleich: ein Werkzeug für alles */
+  const one = TOOLS.map((t,k)=>{ const n=list.reduce((s,e)=>s+TARGETS[e.i].n[k]*e.q,0); return {t,n,sul:n*t.sulfur}; });
+  const minSul=Math.min(...one.map(x=>x.sul));
+  $("#rOut").innerHTML = `
+    <h2>Dein Plan</h2>
+    <div class="panel"><div class="big">${f(total)} <small>Sulfur</small></div>
+    <div class="wrap" style="margin-top:8px"><table>
+      <tr><th>Werkzeug</th><th>Anzahl</th>${dud?"<th>Zündversuche</th>":""}<th>Sulfur</th></tr>
+      ${rows.map(x=>`<tr><td>${x.t.name}</td><td>${f(x.n)}</td>${dud?`<td>${x.t.dud?f(Math.ceil(x.n/(1-x.t.dud))):"–"}</td>`:""}<td>${f(x.n*x.t.sulfur)}</td></tr>`).join("")}
+    </table></div></div>
+    <h2>Vergleich: nur ein Werkzeug für alles</h2>
+    <div class="panel wrap"><table>
+      <tr><th>Werkzeug</th><th>Anzahl</th><th>Sulfur</th></tr>
+      ${one.map(x=>`<tr class="${x.sul===minSul?"best":""}"><td>${x.t.name}</td><td>${f(x.n)}</td><td>${f(x.sul)}</td></tr>`).join("")}
+    </table></div>
+    <p class="note">Bei Kombi wird zuerst das Haupt-Werkzeug eingesetzt, der Rest der HP mit dem Auffüller gefüllt. Duds kosten keinen zusätzlichen Sulfur, ein Dud-Satchel lässt sich wieder aufheben oder neu zünden. Die Zündversuche zeigen nur den Mehraufwand. Explo-Ammo gilt für eine AK bei 100 m. Werte für volle HP von außen. Für Gitter und Glas sind die Kombi-Werte Näherungen.</p>`;
+}
+drawRaid();
+
+/* ===== DECAY ===== */
+$("#dTier").innerHTML = "<tr><th>Tier</th><th>Zerfall nach</th></tr>"+TIERS.map(([n,h])=>`<tr><td>${n}</td><td>${h} h</td></tr>`).join("");
+$("#dChk").innerHTML = TIERS.map(([n],k)=>`<label><input type="checkbox" value="${k}" ${k==2?"checked":""}> ${n}</label>`).join("");
+$("#dChk").onchange = drawDecay;
+function drawDecay(){
+  const sel=[...document.querySelectorAll("#dChk input:checked")].map(x=>TIERS[+x.value]);
+  if(!sel.length){$("#dOut").innerHTML='<span class="note">Wähle mindestens ein Tier.</span>';return;}
+  const w=sel.reduce((a,b)=>b[1]<a[1]?b:a);
+  $("#dOut").innerHTML=`<div class="big">${w[1]} h <small>bis ${w[0]} zerfällt</small></div><p class="note">Das schwächste Tier in deiner Base fällt zuerst aus. Stein, Holz und Twig sind dann bereits weg, bevor Metall oder Armored dran sind.</p>`;
+}
+drawDecay();
+/* Restzeit nach HP: Der Zerfall läuft linear, Restzeit = Gesamtdauer × aktuelle HP / max. HP */
+const DOBJ = [["Twig",1,10],["Holz",3,250],["Stein",5,500],["Metall",8,1000],["Armored",12,2000],["Garagentor draußen",8,600],["Garagentor drinnen",80,600]];
+fill("#dObj", DOBJ.map((o,i)=>[i,o[0]]));
+function setObj(){ const o=DOBJ[+$("#dObj").value]; $("#dMax").value=o[2]; $("#dHp").value=o[2]; drawRest(); }
+$("#dObj").onchange = setObj;
+$("#dMax").oninput = $("#dHp").oninput = drawRest;
+function drawRest(){
+  const o=DOBJ[+$("#dObj").value], max=Math.max(1,+$("#dMax").value||o[2]);
+  const hp=Math.min(max,Math.max(0,+$("#dHp").value||0));
+  const mins=Math.round(o[1]*60*hp/max), h=Math.floor(mins/60), m=mins%60;
+  $("#dRest").innerHTML=`<div class="big">${h} h ${m} min <small>bis zerstört</small></div><p class="note">${f(hp/max*100)} % HP. Bei vollen HP sind es ${o[1]} h. Annahme: linearer Zerfall ohne Upkeep.</p>`;
+}
+setObj();
+$("#dDoor").innerHTML = "<tr><th>Objekt</th><th>Draußen</th><th>Drinnen</th></tr>"+DOORS.map(([n,o,i])=>`<tr><td>${n}</td><td>${o==null?"–":o+" h"}</td><td>${i==null?"–":i+" h"}</td></tr>`).join("");
+
+/* ===== CRAFT ===== */
+/* Gunpowder: 2 Sulfur + 3 Charcoal (Workbench) bzw. 2 Sulfur + 2 Charcoal (Mixing Table) je Stück */
+const cost = c => { const r={...c.r}; r.sulfur=(r.sulfur||0)+c.gp*2; r.charcoal=c.gp*($("#cMix").checked?2:3); return r; };
+$("#cItem").innerHTML = CRAFT.map((c,i)=>`<option value="${i}">${c.name}</option>`).join("");
+$("#cItem").onchange = $("#cQty").oninput = drawBill;
+$("#cMix").onchange = ()=>{ drawBill(); drawMax(); };
+function drawBill(){
+  const c=CRAFT[+$("#cItem").value], q=Math.max(1,Math.floor(+$("#cQty").value||1)), r=cost(c);
+  $("#cBill").innerHTML = "<tr><th>Rohstoff</th><th>Gesamt</th></tr>"+RES.filter(([k])=>r[k]).map(([k,n])=>`<tr><td>${n}</td><td>${f(r[k]*q)}</td></tr>`).join("")
+    +`<tr style="color:var(--dim)"><td>davon Gunpowder (Zwischenprodukt)</td><td>${f(c.gp*q)}</td></tr>`;
+}
+drawBill();
+$("#cStock").innerHTML = RES.map(([k,n])=>`<label>${n}<input type="number" min="0" inputmode="numeric" data-k="${k}"></label>`).join("");
+$("#cStock").oninput = drawMax;
+function drawMax(){
+  const have={};
+  document.querySelectorAll("#cStock input").forEach(i=>{ if(i.value!=="") have[i.dataset.k]=Math.max(0,+i.value); });
+  if(!Object.keys(have).length){ $("#cMax").innerHTML=""; return; }
+  $("#cMax").innerHTML = "<tr><th>Gegenstand</th><th>Max.</th><th>Begrenzt durch</th></tr>"+CRAFT.map(c=>{
+    const r=cost(c); let best=Infinity, lim="–";
+    for(const k in have){ if(!r[k]) continue; const m=Math.floor(have[k]/r[k]); if(m<best){best=m;lim=rname[k];} }
+    return `<tr><td>${c.name}</td><td>${best===Infinity?"–":f(best)}</td><td>${best===Infinity?"–":lim}</td></tr>`;
+  }).join("");
+}
+/* App-Installation (PWA): nur über http(s), nicht in der Desktop-App */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
