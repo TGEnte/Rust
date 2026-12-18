@@ -28,7 +28,7 @@ nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--acc);
 .panel{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);padding:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
 label{display:flex;flex-direction:column;font:600 .8rem var(--head);text-transform:uppercase;letter-spacing:.08em;color:var(--dim);gap:3px;flex:1;min-width:110px}
-select,input[type=number]{font:400 1rem system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:9px;border:1px solid var(--line);border-radius:0;background:#1a1816;color:var(--text);width:100%}
+select,input[type=number],input[type=text]{font:400 1rem system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:9px;border:1px solid var(--line);border-radius:0;background:#1a1816;color:var(--text);width:100%}
 button.go{font:700 1rem var(--head);text-transform:uppercase;letter-spacing:.1em;padding:11px 20px;background:var(--acc);color:#fff;border:0;border-radius:0;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}
 button.go:active{background:var(--acc2)}
 button.x{background:none;border:0;color:var(--dim);font-size:1.3rem;cursor:pointer;padding:2px 8px}
@@ -51,6 +51,8 @@ tr.best td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .chk label{flex:none;flex-direction:row;align-items:center;color:var(--text);min-width:0;padding:7px 10px;border:1px solid var(--line);background:#1a1816;font:600 .9rem var(--head);letter-spacing:.05em}
 input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px;margin-right:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.gain{color:#9ccc65}
+a{color:var(--acc2)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -83,9 +85,26 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px;margin-right
     </div>
     <div class="row" style="margin-top:10px"><button class="go" id="rAdd">Hinzufügen</button></div>
     <label class="chk" style="margin-top:10px"><span><input type="checkbox" id="rDud"> Duds berücksichtigen (Satchel 20 %, Beancan 15 %)</span></label>
+    <label class="chk" style="margin-top:6px"><span><input type="checkbox" id="rSide"> Von innen raiden (Soft Side)</span></label>
     <ul class="list" id="rList"></ul>
+    <div class="row" style="margin-top:12px"><button class="go" id="rShare">Link kopieren</button></div>
+    <input type="text" id="rLink" readonly hidden style="margin-top:8px" aria-label="Teilen-Link">
+    <p class="note">Der Link enthält deinen Raid-Plan und das Loot. In der Windows-App gilt er nur lokal, zum Teilen nimm die Web-Adresse.</p>
   </div>
   <div id="rOut"></div>
+  <div id="rShop"></div>
+  <h2>Raid-Profit</h2>
+  <div class="panel">
+    <div class="row">
+      <label>Loot<select id="lPre"></select></label>
+      <label style="max-width:90px;min-width:80px">Menge<input id="lQty" type="number" min="1" value="1"></label>
+      <label style="max-width:120px;min-width:100px">Wert je Stück<input id="lVal" type="number" min="0" value="1"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="go" id="lAdd">Loot hinzufügen</button></div>
+    <ul class="list" id="lList"></ul>
+    <div id="lOut" style="margin-top:10px"></div>
+    <p class="note">Der Wert zählt in Sulfur-Äquivalent. Bei Sulfur, Gunpowder und Explosiven ist er aus den Craftkosten abgeleitet, bei "Eigener Wert" trägst du ihn selbst ein.</p>
+  </div>
 </section>
 
 <!-- DECAY -->
@@ -125,16 +144,26 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px;margin-right
     </div>
     <div class="wrap" style="margin-top:10px"><table id="cBill"></table></div>
   </div>
-  <h2>Was kann ich mit meinem Vorrat craften?</h2>
+  <h2>Vorrat: Was kann ich craften?</h2>
   <div class="panel">
-    <p class="note" style="margin-top:0">Nur ausfüllen, was du hast. Leere Felder werden nicht begrenzt.</p>
+    <p class="note" style="margin-top:0">Trage ein, was du hast. Leere Felder zählen als 0. Vorhandenes Gunpowder und Explosives wird zuerst verbraucht, der Rest wird aus Sulfur und Charcoal gecraftet. Der Mixing-Table-Schalter oben gilt hier mit.</p>
     <div class="grid" id="cStock" style="margin-top:8px"></div>
     <div class="wrap" style="margin-top:12px"><table id="cMax"></table></div>
+    <p class="note">Jede Zeile gilt für sich allein. Die Mengen lassen sich nicht alle zusammen craften.</p>
+  </div>
+  <h2>Craft-Plan</h2>
+  <div class="panel">
+    <div class="row">
+      <label>Gegenstand<select id="pItem"></select></label>
+      <label style="max-width:120px;min-width:100px">Anzahl<input id="pQty" type="number" min="1" placeholder="Maximum"></label>
+    </div>
+    <div id="cPlan" style="margin-top:10px"></div>
   </div>
   <p class="note">Explosives = 50 Gunpowder + 10 Sulfur + 10 Metal Fragments + 3 Low Grade Fuel. Explo 5.56: 10 Gunpowder + 5 Sulfur je Patrone. Incendiary Rocket und F1 fehlen, weil die Quellen sich dort widersprechen.</p>
 </section>
 
-<p class="note" style="margin-top:28px">Daten: Rust Dedicated Server Files (Build 22.09.2026) über GameServerKings, Facepunch Wiki, RustHelp. Modifizierte Server können abweichen. Facepunch ändert Werte mit Updates, prüfe sie nach dem ersten Donnerstag im Monat.</p>
+<p class="note" style="margin-top:28px"><a href="#" id="rReset">Gespeicherte Eingaben löschen</a></p>
+<p class="note">Daten: Rust Dedicated Server Files (Build 22.09.2026) über GameServerKings, Facepunch Wiki, RustHelp. Modifizierte Server können abweichen. Facepunch ändert Werte mit Updates, prüfe sie nach dem ersten Donnerstag im Monat.</p>
 </main>
 
 <script>
@@ -187,6 +216,17 @@ const CRAFT = [
   {name:"Explosives",   gp:50,   r:{sulfur:10,mf:10,lgf:3}}
 ];
 
+/* Rezepte mit Zwischenprodukten: exp = Explosives, gp = Gunpowder direkt, r = übrige Rohstoffe */
+const EXPL = {gp:50, r:{sulfur:10,mf:10,lgf:3}};
+const REC = [
+  {name:"C4",                         exp:20, gp:0,   r:{cloth:5,tt:2}},
+  {name:"Rakete",                     exp:10, gp:150, r:{pipe:2}},
+  {name:"HV-Rakete",                  exp:0,  gp:100, r:{mf:75,pipe:1}},
+  {name:"Satchel",                    exp:0,  gp:240, r:{mf:80,rope:1,stash:1}},
+  {name:"Beancan",                    exp:0,  gp:60,  r:{mf:20}},
+  {name:"Explo-Munition (1 Patrone)", exp:0,  gp:10,  r:{sulfur:5}}
+];
+
 /* ===== HILFEN ===== */
 const $ = s => document.querySelector(s);
 const f = n => Math.round(n).toLocaleString("de-DE");
@@ -199,44 +239,49 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 
 /* ===== RAID ===== */
-/* Schutzwerte (Explosion, Blunt, Stab) je Material, aus den Server-Dateien */
 const MAT = {
   wood:{e:.10,b:.98,s:.90}, stone:{e:.50,b:.98,s:.95}, metal:{e:.50,b:.99,s:.98},
   mdoor:{e:.20,b:.95,s:1},  wdoor:{e:-1,b:.95,s:.95}
 };
-/* [Material, Hard-Side-Schutz gegen Blunt/Stab (0.1 = ja)] */
+/* [Material, Hard-Side vorhanden (1) oder nicht (0)] */
 const MATOF = {
   "Holzwand":["wood",1],"Steinwand":["stone",1],"Metallwand":["metal",1],"Armored Wand":["metal",1],
   "Holztür":["wdoor",1],"Metalltür":["mdoor",1],"Garagentor":["mdoor",1],"Armored Tür":["mdoor",1],
   "Leiter-Luke":["mdoor",1],"Armored Luke":["mdoor",1],"Hohe Holzwand":["wood",1],"Hohe Steinwand":["stone",1],
   "Tool Cupboard":["wdoor",0]
 };
-/* Schaden pro Stück auf ein Ziel. Explo-Ammo und Ziele ohne Materialdaten: HP / Anzahl (Näherung) */
-function dmg(tg,k){
+let INSIDE = false, list = [], loot = [], RAID_SUM = [0,0,0,0,0], RAID_TOTAL = 0;
+const int = (v,lo,hi,d) => { v=Math.floor(+v); return v>=lo&&v<=hi ? v : d; };
+const esc = t => String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Schaden pro Stück. Von innen fällt der Hard-Side-Schutz (90 % gegen Blunt/Stab) weg. Explo-Ammo: HP / Anzahl (Näherung) */
+function dmg(tg,k,inside){
   const m=MATOF[tg.name];
   if(k===4||!m) return tg.hp/tg.n[k];
-  const p=MAT[m[0]], h=m[1]?0.1:1, E=1-p.e, B=1-p.b, S=1-p.s;
+  const ins=inside&&m[1], p=MAT[m[0]], h=ins?1:(m[1]?0.1:1), E=1-p.e, B=1-p.b, S=1-p.s;
   const d=[550*E, 275*E+75*B*h, 75*E+200*B+200*S, 15*E+(50*B+50*S)*h][k];
-  return Math.ceil(tg.hp/d-1e-9)===tg.n[k] ? d : tg.hp/tg.n[k]; /* Abweichung von der Tabelle: Näherung */
+  return ins||Math.ceil(tg.hp/d-1e-9)===tg.n[k] ? d : tg.hp/tg.n[k];
 }
-/* Werkzeuge je Ziel (ohne Menge) */
+/* Anzahl je Ziel. Innen ändern sich nur Rakete und Beancan, C4 und Satchel kleben an der Wand */
+function cnt(tg,k){
+  const m=MATOF[tg.name];
+  return INSIDE&&m&&m[1]&&(k===1||k===3) ? Math.ceil(tg.hp/dmg(tg,k,true)-1e-9) : tg.n[k];
+}
 function plan(e){
   const tg=TARGETS[e.i], per=[0,0,0,0,0];
   if(e.mode==="combo"){
-    const mk=e.main, mc=Math.min(e.mc,tg.n[mk]), rem=tg.hp-mc*dmg(tg,mk);
+    const mk=e.main, mc=Math.min(e.mc,cnt(tg,mk)), rem=tg.hp-mc*dmg(tg,mk,INSIDE);
     per[mk]+=mc;
-    if(rem>1e-9) per[e.fill]+=Math.ceil(rem/dmg(tg,e.fill)-1e-9);
+    if(rem>1e-9) per[e.fill]+=Math.ceil(rem/dmg(tg,e.fill,INSIDE)-1e-9);
   } else if(e.mode[0]==="t"){
-    const k=+e.mode.slice(1); per[k]=tg.n[k];
+    const k=+e.mode.slice(1); per[k]=cnt(tg,k);
   } else {
-    let k=0; TOOLS.forEach((t,j)=>{ if(tg.n[j]*t.sulfur<tg.n[k]*TOOLS[k].sulfur) k=j; });
-    per[k]=tg.n[k];
+    let k=0; TOOLS.forEach((t,j)=>{ if(cnt(tg,j)*t.sulfur<cnt(tg,k)*TOOLS[k].sulfur) k=j; });
+    per[k]=cnt(tg,k);
   }
   return per;
 }
 const txt = per => per.map((n,k)=>n?`${f(n)} ${TOOLS[k].name}`:"").filter(Boolean).join(" + ");
 
-let list = [];
 const fill = (id,opts)=>$(id).innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
 fill("#rTarget", TARGETS.map((t,i)=>[i,`${t.name} (${f(t.hp)} HP)`]));
 fill("#rMode", [["auto","Günstigster Weg"],...TOOLS.map((t,k)=>["t"+k,"Nur "+t.name]),["combo","Kombi: Haupt-Werkzeug + Auffüller"]]);
@@ -249,21 +294,28 @@ $("#rAdd").onclick = ()=>{
              main:+$("#rMain").value, mc:Math.max(0,Math.floor(+$("#rMc").value||0)), fill:+$("#rFill").value});
   drawRaid();
 };
-$("#rDud").onchange = drawRaid;
+$("#rDud").onchange = $("#rSide").onchange = drawRaid;
+
+function copy(t,btn){
+  const ok=()=>{ if(btn){ const o=btn.textContent; btn.textContent="Kopiert"; setTimeout(()=>btn.textContent=o,1500); } };
+  const fb=()=>{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand("copy");ok();}catch(e){} a.remove(); };
+  navigator.clipboard ? navigator.clipboard.writeText(t).then(ok).catch(fb) : fb();
+}
+
 function drawRaid(){
-  const dud=$("#rDud").checked;
-  const pl=list.map(e=>({e,per:plan(e)}));
+  INSIDE=$("#rSide").checked;
+  const dud=$("#rDud").checked, pl=list.map(e=>({e,per:plan(e)}));
   $("#rList").innerHTML = pl.map(({e,per},k)=>`<li><span>${e.q} × ${TARGETS[e.i].name}<br><small class="note">je Ziel: ${txt(per)}</small></span><button class="x" aria-label="Entfernen" onclick="list.splice(${k},1);drawRaid()">×</button></li>`).join("");
-  if(!list.length){ $("#rOut").innerHTML='<p class="note">Wähle ein Ziel und eine Methode, dann tippe auf Hinzufügen.</p>'; return; }
-  const sum = pl.reduce((a,{e,per})=>a.map((x,k)=>x+per[k]*e.q),[0,0,0,0,0]);
-  const total = sum.reduce((s,n,k)=>s+n*TOOLS[k].sulfur,0);
-  const rows = sum.map((n,k)=>({t:TOOLS[k],n})).filter(x=>x.n);
-  /* Vergleich: ein Werkzeug für alles */
-  const one = TOOLS.map((t,k)=>{ const n=list.reduce((s,e)=>s+TARGETS[e.i].n[k]*e.q,0); return {t,n,sul:n*t.sulfur}; });
-  const minSul=Math.min(...one.map(x=>x.sul));
-  $("#rOut").innerHTML = `
-    <h2>Dein Plan</h2>
-    <div class="panel"><div class="big">${f(total)} <small>Sulfur</small></div>
+  RAID_SUM = pl.reduce((a,{e,per})=>a.map((x,k)=>x+per[k]*e.q),[0,0,0,0,0]);
+  RAID_TOTAL = RAID_SUM.reduce((s,n,k)=>s+n*TOOLS[k].sulfur,0);
+  if(!list.length){ $("#rOut").innerHTML='<p class="note">Wähle ein Ziel und eine Methode, dann tippe auf Hinzufügen.</p>'; }
+  else {
+    const rows=RAID_SUM.map((n,k)=>({t:TOOLS[k],n})).filter(x=>x.n);
+    const one=TOOLS.map((t,k)=>{ const n=list.reduce((s,e)=>s+cnt(TARGETS[e.i],k)*e.q,0); return {t,n,sul:n*t.sulfur}; });
+    const minSul=Math.min(...one.map(x=>x.sul));
+    $("#rOut").innerHTML = `
+    <h2>Dein Plan ${INSIDE?"(von innen)":"(von außen)"}</h2>
+    <div class="panel"><div class="big">${f(RAID_TOTAL)} <small>Sulfur</small></div>
     <div class="wrap" style="margin-top:8px"><table>
       <tr><th>Werkzeug</th><th>Anzahl</th>${dud?"<th>Zündversuche</th>":""}<th>Sulfur</th></tr>
       ${rows.map(x=>`<tr><td>${x.t.name}</td><td>${f(x.n)}</td>${dud?`<td>${x.t.dud?f(Math.ceil(x.n/(1-x.t.dud))):"–"}</td>`:""}<td>${f(x.n*x.t.sulfur)}</td></tr>`).join("")}
@@ -273,9 +325,68 @@ function drawRaid(){
       <tr><th>Werkzeug</th><th>Anzahl</th><th>Sulfur</th></tr>
       ${one.map(x=>`<tr class="${x.sul===minSul?"best":""}"><td>${x.t.name}</td><td>${f(x.n)}</td><td>${f(x.sul)}</td></tr>`).join("")}
     </table></div>
-    <p class="note">Bei Kombi wird zuerst das Haupt-Werkzeug eingesetzt, der Rest der HP mit dem Auffüller gefüllt. Duds kosten keinen zusätzlichen Sulfur, ein Dud-Satchel lässt sich wieder aufheben oder neu zünden. Die Zündversuche zeigen nur den Mehraufwand. Explo-Ammo gilt für eine AK bei 100 m. Werte für volle HP von außen. Für Gitter und Glas sind die Kombi-Werte Näherungen.</p>`;
+    <p class="note">Bei Kombi wird zuerst das Haupt-Werkzeug eingesetzt, der Rest der HP mit dem Auffüller gefüllt. Von innen entfällt der Hard-Side-Schutz, das ändert nur Rakete und Beancan (C4 und Satchel kleben an der Wand, Explo-Ammo ist unverändert). Duds kosten keinen zusätzlichen Sulfur, ein Dud-Satchel lässt sich wieder aufheben oder neu zünden. Explo-Ammo gilt für eine AK bei 100 m, volle HP. Für Gitter und Glas sind die Kombi-Werte Näherungen.</p>`;
+  }
+  drawShop(); drawProfit(); save();
 }
-drawRaid();
+
+/* Einkaufsliste: Tool-Index -> Rezept in CRAFT (C4, Rakete, Satchel, Beancan, Explo) */
+const CIDX=[0,1,3,4,5];
+function drawShop(){
+  const el=$("#rShop");
+  if(!list.length){ el.innerHTML=""; return; }
+  const res={}; let gp=0;
+  RAID_SUM.forEach((n,k)=>{ if(!n) return; const c=CRAFT[CIDX[k]], r=cost(c); gp+=c.gp*n; for(const key in r) res[key]=(res[key]||0)+r[key]*n; });
+  const rows=RES.filter(([k])=>res[k]);
+  el.innerHTML=`<h2>Einkaufsliste</h2><div class="panel">
+    <label class="chk" style="margin-top:0;border:0;padding:0"><span style="display:flex;align-items:center;font:700 1rem var(--head);text-transform:uppercase;letter-spacing:.08em"><input type="checkbox" id="rMix">Mixing Table benutzen</span></label>
+    <div class="wrap" style="margin-top:8px"><table><tr><th>Rohstoff</th><th>Menge</th></tr>
+    ${rows.map(([k,n])=>`<tr><td>${n}</td><td>${f(res[k])}</td></tr>`).join("")}
+    <tr style="color:var(--dim)"><td>davon Gunpowder</td><td>${f(gp)}</td></tr></table></div>
+    <div class="row" style="margin-top:10px"><button class="go" id="rCopy">Liste kopieren</button></div></div>`;
+  $("#rMix").checked=$("#cMix").checked;
+  $("#rMix").onchange=()=>{ $("#cMix").checked=$("#rMix").checked; drawBill(); drawMax(); drawRaid(); };
+  $("#rCopy").onclick=()=>copy("Einkaufsliste Raid\n"+rows.map(([k,n])=>`${n}: ${f(res[k])}`).join("\n")+`\nGunpowder (enthalten): ${f(gp)}`, $("#rCopy"));
+}
+
+/* Raid-Profit */
+const LOOTPRE=[["Sulfur",1],["Gunpowder",2],["Explosives",110],["C4",2200],["Rakete",1400],["HV-Rakete",200],["Satchel",480],["Beancan",120],["Explo-Munition",25],["Eigener Wert",0]];
+fill("#lPre", LOOTPRE.map(([n],i)=>[i,n]));
+$("#lPre").onchange=()=>{ $("#lVal").value=LOOTPRE[+$("#lPre").value][1]||""; };
+$("#lVal").value=LOOTPRE[0][1];
+$("#lAdd").onclick=()=>{
+  const p=LOOTPRE[+$("#lPre").value];
+  loot.push({n:p[0], q:Math.max(1,Math.floor(+$("#lQty").value||1)), v:Math.max(0,+$("#lVal").value||0)});
+  drawProfit(); save();
+};
+function drawProfit(){
+  $("#lList").innerHTML=loot.map((l,k)=>`<li><span>${f(l.q)} × ${esc(l.n)} <small class="note">(${f(l.v)} je Stück)</small></span><span>${f(l.q*l.v)}<button class="x" aria-label="Entfernen" onclick="loot.splice(${k},1);drawProfit();save()">×</button></span></li>`).join("");
+  const L=loot.reduce((s,l)=>s+l.q*l.v,0), P=L-RAID_TOTAL;
+  $("#lOut").innerHTML = (!loot.length&&!RAID_TOTAL) ? "" : `
+    <div class="wrap"><table>
+      <tr><td>Raid-Kosten</td><td>${f(RAID_TOTAL)}</td></tr>
+      <tr><td>Loot-Wert</td><td>${f(L)}</td></tr></table></div>
+    <div class="big ${P>=0?"gain":""}" style="margin-top:8px">${P>=0?"+":"−"}${f(Math.abs(P))} <small>Sulfur ${P>=0?"Gewinn":"Verlust"}</small></div>
+    <p class="note">${RAID_TOTAL?`Break-even bei ${f(RAID_TOTAL)} Loot-Wert. Dein Loot ist ${(L/RAID_TOTAL).toFixed(2).replace(".",",")} × so viel wie die Raid-Kosten.`:"Füge oben ein Raid-Ziel hinzu, um die Kosten zu vergleichen."}</p>`;
+}
+
+/* Teilen: Raid-Plan als Link */
+function cleanList(a){ return (Array.isArray(a)?a:[]).slice(0,60).map(e=>({i:int(e&&e.i,0,TARGETS.length-1,-1),q:int(e&&e.q,1,9999,1),mode:/^(auto|t[0-4]|combo)$/.test(e&&e.mode)?e.mode:"auto",main:int(e&&e.main,0,3,1),mc:int(e&&e.mc,0,99,1),fill:int(e&&e.fill,0,4,4)})).filter(e=>e.i>=0); }
+function cleanLoot(a){ return (Array.isArray(a)?a:[]).slice(0,40).map(e=>({n:String(e&&e.n||"Loot").slice(0,30),q:int(e&&e.q,1,999999,1),v:Math.max(0,Math.min(1e7,+(e&&e.v)||0))})); }
+const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64=t=>decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/"))));
+$("#rShare").onclick=()=>{
+  const code=b64(JSON.stringify({l:list,o:loot,d:$("#rDud").checked,s:$("#rSide").checked,m:$("#cMix").checked}));
+  const url=location.href.split("#")[0]+"#p="+code;
+  $("#rLink").hidden=false; $("#rLink").value=url; $("#rLink").select(); copy(url,$("#rShare"));
+};
+function applyCode(c){
+  try{
+    const o=JSON.parse(unb64(c));
+    list=cleanList(o.l); loot=cleanLoot(o.o);
+    $("#rDud").checked=!!o.d; $("#rSide").checked=!!o.s; $("#cMix").checked=!!o.m;
+  }catch(e){}
+}
 
 /* ===== DECAY ===== */
 $("#dTier").innerHTML = "<tr><th>Tier</th><th>Zerfall nach</th></tr>"+TIERS.map(([n,h])=>`<tr><td>${n}</td><td>${h} h</td></tr>`).join("");
@@ -288,19 +399,25 @@ function drawDecay(){
   $("#dOut").innerHTML=`<div class="big">${w[1]} h <small>bis ${w[0]} zerfällt</small></div><p class="note">Das schwächste Tier in deiner Base fällt zuerst aus. Stein, Holz und Twig sind dann bereits weg, bevor Metall oder Armored dran sind.</p>`;
 }
 drawDecay();
-/* Restzeit nach HP: Der Zerfall läuft linear, Restzeit = Gesamtdauer × aktuelle HP / max. HP */
+/* Restzeit nach HP: linearer Zerfall, Gesamtdauer × aktuelle HP / max. HP. Der Zeitpunkt zählt ab dem Moment der HP-Eingabe. */
 const DOBJ = [["Twig",1,10],["Holz",3,250],["Stein",5,500],["Metall",8,1000],["Armored",12,2000],["Garagentor draußen",8,600],["Garagentor drinnen",80,600]];
+let hpAt = Date.now();
 fill("#dObj", DOBJ.map((o,i)=>[i,o[0]]));
-function setObj(){ const o=DOBJ[+$("#dObj").value]; $("#dMax").value=o[2]; $("#dHp").value=o[2]; drawRest(); }
+function setObj(){ const o=DOBJ[+$("#dObj").value]; $("#dMax").value=o[2]; $("#dHp").value=o[2]; hpAt=Date.now(); drawRest(); }
 $("#dObj").onchange = setObj;
-$("#dMax").oninput = $("#dHp").oninput = drawRest;
+$("#dMax").oninput = $("#dHp").oninput = ()=>{ hpAt=Date.now(); drawRest(); };
+const clock = t => new Date(t).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function drawRest(){
   const o=DOBJ[+$("#dObj").value], max=Math.max(1,+$("#dMax").value||o[2]);
   const hp=Math.min(max,Math.max(0,+$("#dHp").value||0));
-  const mins=Math.round(o[1]*60*hp/max), h=Math.floor(mins/60), m=mins%60;
-  $("#dRest").innerHTML=`<div class="big">${h} h ${m} min <small>bis zerstört</small></div><p class="note">${f(hp/max*100)} % HP. Bei vollen HP sind es ${o[1]} h. Annahme: linearer Zerfall ohne Upkeep.</p>`;
+  const end=hpAt+o[1]*3600000*hp/max, left=Math.max(0,end-Date.now());
+  const mins=Math.ceil(left/60000), h=Math.floor(mins/60), m=mins%60;
+  $("#dRest").innerHTML = left
+    ? `<div class="big">${h} h ${m} min <small>noch</small></div><p style="margin:6px 0 0">Zerstört am <b>${clock(end)} Uhr</b></p><p class="note">HP eingetragen: ${clock(hpAt)} Uhr (${f(hp/max*100)} % HP). Bei vollen HP sind es ${o[1]} h. Annahme: linearer Zerfall ohne Upkeep.</p>`
+    : `<div class="big">Zerfallen</div><p class="note">Das Objekt wäre seit ${clock(end)} Uhr zerstört.</p>`;
 }
 setObj();
+setInterval(drawRest,30000);
 $("#dDoor").innerHTML = "<tr><th>Objekt</th><th>Draußen</th><th>Drinnen</th></tr>"+DOORS.map(([n,o,i])=>`<tr><td>${n}</td><td>${o==null?"–":o+" h"}</td><td>${i==null?"–":i+" h"}</td></tr>`).join("");
 
 /* ===== CRAFT ===== */
@@ -308,25 +425,85 @@ $("#dDoor").innerHTML = "<tr><th>Objekt</th><th>Draußen</th><th>Drinnen</th></t
 const cost = c => { const r={...c.r}; r.sulfur=(r.sulfur||0)+c.gp*2; r.charcoal=c.gp*($("#cMix").checked?2:3); return r; };
 $("#cItem").innerHTML = CRAFT.map((c,i)=>`<option value="${i}">${c.name}</option>`).join("");
 $("#cItem").onchange = $("#cQty").oninput = drawBill;
-$("#cMix").onchange = ()=>{ drawBill(); drawMax(); };
+$("#cMix").onchange = ()=>{ drawBill(); drawMax(); drawRaid(); };
 function drawBill(){
   const c=CRAFT[+$("#cItem").value], q=Math.max(1,Math.floor(+$("#cQty").value||1)), r=cost(c);
   $("#cBill").innerHTML = "<tr><th>Rohstoff</th><th>Gesamt</th></tr>"+RES.filter(([k])=>r[k]).map(([k,n])=>`<tr><td>${n}</td><td>${f(r[k]*q)}</td></tr>`).join("")
     +`<tr style="color:var(--dim)"><td>davon Gunpowder (Zwischenprodukt)</td><td>${f(c.gp*q)}</td></tr>`;
 }
 drawBill();
-$("#cStock").innerHTML = RES.map(([k,n])=>`<label>${n}<input type="number" min="0" inputmode="numeric" data-k="${k}"></label>`).join("");
-$("#cStock").oninput = drawMax;
-function drawMax(){
-  const have={};
-  document.querySelectorAll("#cStock input").forEach(i=>{ if(i.value!=="") have[i.dataset.k]=Math.max(0,+i.value); });
-  if(!Object.keys(have).length){ $("#cMax").innerHTML=""; return; }
-  $("#cMax").innerHTML = "<tr><th>Gegenstand</th><th>Max.</th><th>Begrenzt durch</th></tr>"+CRAFT.map(c=>{
-    const r=cost(c); let best=Infinity, lim="–";
-    for(const k in have){ if(!r[k]) continue; const m=Math.floor(have[k]/r[k]); if(m<best){best=m;lim=rname[k];} }
-    return `<tr><td>${c.name}</td><td>${best===Infinity?"–":f(best)}</td><td>${best===Infinity?"–":lim}</td></tr>`;
-  }).join("");
+const STOCKRES=[["sulfur","Sulfur"],["gp","Gunpowder"],["exp","Explosives"],["charcoal","Charcoal"],["mf","Metal Fragments"],["lgf","Low Grade Fuel"],["cloth","Cloth"],["tt","Tech Trash"],["pipe","Metal Pipe"],["rope","Rope"],["stash","Small Stash"]];
+const SNAME=Object.fromEntries(STOCKRES);
+$("#cStock").innerHTML = STOCKRES.map(([k,n])=>`<label>${n}<input type="number" min="0" inputmode="numeric" data-k="${k}"></label>`).join("");
+fill("#pItem", REC.map((r,i)=>[i,r.name]));
+$("#cStock").oninput = $("#pQty").oninput = $("#pItem").onchange = drawMax;
+function stockNow(){ const S={}; document.querySelectorAll("#cStock input").forEach(i=>S[i.dataset.k]=Math.max(0,+i.value||0)); return S; }
+/* Bedarf für n Stück: erst vorhandene Explosives und Gunpowder nutzen, Rest wird gecraftet */
+function plan2(rc,n,S){
+  const mix=$("#cMix").checked, e=Math.max(0,rc.exp*n-S.exp), g=rc.gp*n+EXPL.gp*e, gc=Math.max(0,g-S.gp);
+  const need={ sulfur:(rc.r.sulfur||0)*n+EXPL.r.sulfur*e+2*gc, charcoal:gc*(mix?2:3), mf:(rc.r.mf||0)*n+EXPL.r.mf*e, lgf:(rc.r.lgf||0)*n+EXPL.r.lgf*e };
+  ["cloth","tt","pipe","rope","stash"].forEach(k=>need[k]=(rc.r[k]||0)*n);
+  return {need, expNeed:rc.exp*n, expCraft:e, gpNeed:g, gpCraft:gc};
 }
+const lacks=(p,S)=>Object.keys(p.need).filter(k=>p.need[k]>S[k]);
+function maxN(rc,S){ let lo=0,hi=1e6; while(lo<hi){ const m=Math.floor((lo+hi+1)/2); if(lacks(plan2(rc,m,S),S).length) hi=m-1; else lo=m; } return lo; }
+function drawMax(){
+  const S=stockNow(), any=Object.values(S).some(v=>v>0);
+  $("#cMax").innerHTML = !any ? "" : "<tr><th>Gegenstand</th><th>Max.</th><th>Begrenzt durch</th></tr>"+REC.map(rc=>{
+    const n=maxN(rc,S), nx=lacks(plan2(rc,n+1,S),S).map(k=>SNAME[k]).join(", ");
+    return `<tr><td>${rc.name}</td><td>${f(n)}</td><td>${nx||"–"}</td></tr>`;
+  }).join("");
+  const rc=REC[+$("#pItem").value||0], q=Math.floor(+$("#pQty").value||0), mx=maxN(rc,S);
+  const n=q>0?q:Math.max(1,mx), p=plan2(rc,n,S);
+  const lead=q>0 ? `Plan für ${f(n)} × ${rc.name}` : mx>0 ? `Maximum mit deinem Vorrat: ${f(n)} × ${rc.name}` : `Dein Vorrat reicht nicht für ein Stück. Bedarf für 1 × ${rc.name}:`;
+  const steps=[];
+  if(p.gpCraft) steps.push(`${f(p.gpCraft)} Gunpowder craften (${f(p.gpCraft*2)} Sulfur + ${f(p.need.charcoal)} Charcoal)`);
+  if(p.expCraft) steps.push(`${f(p.expCraft)} Explosives craften (je ${EXPL.gp} Gunpowder, ${EXPL.r.sulfur} Sulfur, ${EXPL.r.mf} Metal Fragments, ${EXPL.r.lgf} Low Grade Fuel)`);
+  steps.push(`${f(n)} × ${rc.name} craften`);
+  const rows=[["sulfur",p.need.sulfur],["charcoal",p.need.charcoal],["gp",p.gpNeed],["exp",p.expNeed],["mf",p.need.mf],["lgf",p.need.lgf],["cloth",p.need.cloth],["tt",p.need.tt],["pipe",p.need.pipe],["rope",p.need.rope],["stash",p.need.stash]].filter(r=>r[1]>0);
+  $("#cPlan").innerHTML = `<p style="margin:0 0 6px"><b>${lead}</b></p>
+    <ol style="margin:0 0 10px;padding-left:20px">${steps.map(t=>`<li>${t}</li>`).join("")}</ol>
+    <div class="wrap"><table><tr><th>Rohstoff</th><th>Nötig</th><th>Hast du</th><th>Fehlt</th></tr>
+    ${rows.map(([k,v])=>{
+      const inter=k==="gp"||k==="exp", miss=inter?(k==="gp"?p.gpCraft:p.expCraft):Math.max(0,v-S[k]);
+      return `<tr><td>${SNAME[k]}${inter?" (Zwischenprodukt)":""}</td><td>${f(v)}</td><td>${f(S[k])}</td><td class="${miss&&!inter?"warn":""}">${miss?(inter?"craften: ":"")+f(miss):"–"}</td></tr>`;
+    }).join("")}</table></div>`;
+}
+
+/* ===== MERKEN (localStorage) ===== */
+let READY=false;
+const SAVE_IDS=["rTarget","rQty","rMode","rMain","rMc","rFill","rDud","rSide","cItem","cQty","cMix","pItem","pQty","dObj","dMax","dHp","lPre","lQty","lVal"];
+function save(){
+  if(!READY) return;
+  try{
+    const o={ids:{},stock:{},tiers:[],list,loot,hpAt};
+    SAVE_IDS.forEach(id=>{ const el=$("#"+id); o.ids[id]=el.type==="checkbox"?el.checked:el.value; });
+    document.querySelectorAll("#cStock input").forEach(i=>o.stock[i.dataset.k]=i.value);
+    document.querySelectorAll("#dChk input:checked").forEach(i=>o.tiers.push(i.value));
+    localStorage.setItem("rustrechner",JSON.stringify(o));
+  }catch(e){}
+}
+function restore(){
+  let o=null; try{ o=JSON.parse(localStorage.getItem("rustrechner")||"null"); }catch(e){}
+  if(!o) return;
+  for(const id in o.ids){
+    const el=$("#"+id); if(!el) continue;
+    if(el.type==="checkbox") el.checked=!!o.ids[id];
+    else if(el.tagName!=="SELECT"||[...el.options].some(x=>x.value===String(o.ids[id]))) el.value=o.ids[id];
+  }
+  document.querySelectorAll("#cStock input").forEach(i=>{ if(o.stock&&o.stock[i.dataset.k]!==undefined) i.value=o.stock[i.dataset.k]; });
+  if(Array.isArray(o.tiers)) document.querySelectorAll("#dChk input").forEach(i=>i.checked=o.tiers.includes(i.value));
+  list=cleanList(o.list); loot=cleanLoot(o.loot);
+  if(Number.isFinite(o.hpAt)) hpAt=o.hpAt;
+}
+restore();
+if(location.hash.startsWith("#p=")) applyCode(location.hash.slice(3));
+$("#rCombo").hidden=$("#rMode").value!=="combo";
+drawRaid(); drawBill(); drawMax(); drawDecay(); drawRest();
+READY=true;
+document.addEventListener("input",save); document.addEventListener("change",save);
+$("#rReset").onclick=e=>{ e.preventDefault(); try{localStorage.removeItem("rustrechner");}catch(x){} location.href=location.href.split("#")[0]; location.reload(); };
+
 /* App-Installation (PWA): nur über http(s), nicht in der Desktop-App */
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
